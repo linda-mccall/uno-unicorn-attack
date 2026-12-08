@@ -28,6 +28,9 @@
   #pad button:active, #pad button.on { transform: translateY(4px); box-shadow: 0 2px 0 #000; }
   #btnJump { background: #1f8a4c; }
   #btnDash { background: #c0262d; }
+  #audioBtns { position: absolute; top: 2.2%; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 2; }
+  #audioBtns button { font-family: inherit; font-size: clamp(6px, 1.1vw, 10px); padding: 4px 6px; background: rgba(8,10,30,.6); color: #fff; border: 2px solid #fff; cursor: pointer; touch-action: manipulation; }
+  #audioBtns button.off { opacity: .5; }
   #pad small { display: block; font-size: .55em; opacity: .75; margin-top: 6px; }
 </style>
 </head>
@@ -39,10 +42,14 @@
       <div class="l"><div>SCORE <span id="score">0</span></div><div>BEST <span id="best">0</span></div></div>
       <div class="r"><div id="lives"></div><div>🎁 <span id="gifts">0</span></div><div>SPD <span id="spd">1.0</span>x</div></div>
     </div>
+    <div id="audioBtns">
+      <button id="btnMusic" data-id="music-toggle" tabindex="-1">♪ ON</button>
+      <button id="btnSfx" data-id="sfx-toggle" tabindex="-1">SFX ON</button>
+    </div>
     <div id="title" class="overlay" data-id="title-screen">
       <h1>CHRISTMAS<br><em>UNICORN</em> ATTACK</h1>
       <div>Grab presents to go faster.<br>DASH to smash giant sprouts - touch one and lose a wish!</div>
-      <div class="small">JUMP: Z / SPACE / ↑ &nbsp; (press twice for double jump)<br>DASH: X / SHIFT / →</div>
+      <div class="small">JUMP: Z / SPACE / ↑ &nbsp; (press twice for double jump)<br>DASH: X / SHIFT / →<br>MUSIC: M &nbsp; SFX: N</div>
       <div class="blink">PRESS JUMP TO START</div>
     </div>
     <div id="wish" class="overlay hidden" data-id="wish-screen">
@@ -63,6 +70,7 @@
     <button id="btnDash" data-id="dash-button">DASH<small>X / SHIFT</small></button>
   </div>
 </div>
+<script src="audio.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

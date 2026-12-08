@@ -12,6 +12,10 @@ Open `index.html` in any modern browser. No build step or install needed.
 |---|---|---|
 | Jump (press again in the air to double jump, hold to jump higher) | `Z`, `Space`, `↑`, `W` | **JUMP** button or tap the game |
 | Dash (smashes sprouts) | `X`, `Shift`, `→`, `D` | **DASH** button |
+| Toggle music | `M` | **♪** button (top of the game) |
+| Toggle sound effects | `N` | **SFX** button (top of the game) |
+
+Music and sound effect settings are remembered in the browser (`localStorage`).
 
 ## Rules
 
@@ -23,9 +27,19 @@ Open `index.html` in any modern browser. No build step or install needed.
 - Sprouts are spaced so you can always dash again, jump over or change lanes before you reach the next one.
 - Best score is saved in the browser (`localStorage`).
 
+## Audio & licensing
+
+- All audio is synthesized at runtime with the Web Audio API. The repo contains no audio files.
+- The music is an original chiptune arrangement of "We Wish You a Merry Christmas", a traditional English carol in the public domain, so it is royalty free. Its tempo rises as the unicorn speeds up.
+- All sound effects (jump, double jump, dash, sprout smash, present pickup, lost wish, game over) are original to this project.
+- Audio starts after the first key press or tap (browser autoplay rules).
+- Press `M` to mute/unmute music and `N` to mute/unmute sound effects.
+- On iOS, the hardware silent switch mutes game audio.
+
 ## Files
 
 - `index.html` – page, HUD, overlays (title, wish, game over), on-screen buttons
+- `audio.js` – synthesized music and sound effects, audio unlock, mute toggles
 - `game.js` – game loop, physics, level generation, pixel-art sprites, rendering
 - `BACKLOG.md` – planned work items
 
