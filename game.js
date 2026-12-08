@@ -76,21 +76,30 @@ const GIFT = [
 ];
 const GIFT_COLS = [['#e8343c', '#ffd84a'], ['#1fa05a', '#ffffff'], ['#3a6cf0', '#ffd84a'], ['#a542d6', '#ffffff']];
 
+// each rows/palette/tint/scale combo is pre-rendered once, then blitted with drawImage
+const spriteCache = new WeakMap();   // rows array -> Map(palette/tint/scale key -> canvas)
 function sprite(rows, pal, x, y, tint, sc = 1) {
-  x = Math.round(x); y = Math.round(y);
-  for (let r = 0; r < rows.length; r++) {
-    const row = rows[r];
-    for (let c = 0; c < row.length; c++) {
-      const k = row[c];
-      if (k === '.') continue;
-      ctx.fillStyle = tint || pal[k];
-      ctx.fillRect(x + c * sc, y + r * sc, sc, sc);
-    }
+  let m = spriteCache.get(rows);
+  if (!m) spriteCache.set(rows, m = new Map());
+  const key = (tint || Object.values(pal).join()) + '|' + sc;   // gift palettes are fresh objects, so key by values
+  let img = m.get(key);
+  if (!img) {
+    img = document.createElement('canvas');
+    img.width = rows[0].length * sc; img.height = rows.length * sc;
+    const c = img.getContext('2d');
+    for (let r = 0; r < rows.length; r++)
+      for (let k, i = 0; i < rows[r].length; i++) {
+        if ((k = rows[r][i]) === '.') continue;
+        c.fillStyle = tint || pal[k]; c.fillRect(i * sc, r * sc, sc, sc);
+      }
+    m.set(key, img);
   }
+  ctx.drawImage(img, Math.round(x), Math.round(y));
 }
 
 // ---------- state ----------
 let state = 'title', S;
+let paused = false;            // only ever true while state === 'play'
 let best = +(localStorage.getItem('xmasUnicornBest') || 0);
 const keys = { jump: false, dash: false };
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -173,6 +182,7 @@ const gift = (x, y) => ({ x, y, c: GIFT_COLS[Math.random() * GIFT_COLS.length | 
 
 // ---------- input ----------
 function press(action) {
+  if (paused) { if (!blocked()) resume(); return; }
   if (action === 'jump') {
     if (state === 'title' || state === 'over') { if (!S || S.wishT <= 0) start(); return; }
     if (state === 'wish') { if (S.wishT <= 0) nextWish(); return; }
@@ -203,24 +213,80 @@ addEventListener('keydown', e => {
   keys[a] = true;
 });
 addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) keys[a] = false; });
-for (const [id, a] of [['btnJump', 'jump'], ['btnDash', 'dash']]) {
-  const b = $(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); keys[a] = true; b.classList.add('on'); press(a); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { keys[a] = false; b.classList.remove('on'); });
-}
 for (const [id, fn] of [['btnMusic', 'toggleMusic'], ['btnSfx', 'toggleSfx']])
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound[fn](); });
-$('stage').addEventListener('pointerdown', () => press('jump'));
+const enableTouchUI = () => document.body.classList.add('touch');
+if (matchMedia('(any-pointer: coarse)').matches) enableTouchUI();
+$('stage').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') enableTouchUI(); press('jump'); });   // mouse click / first touch
+
+// ---------- touch zones ----------
+// each zone tracks its own pointer ids, so both thumbs can be held at once;
+// capture keeps a thumb that slides into the other half bound to its zone
+const zones = [];
+for (const [id, a] of [['zoneDash', 'dash'], ['zoneJump', 'jump']]) {
+  const z = $(id), held = new Set();
+  const up = e => { if (held.delete(e.pointerId) && !held.size) { keys[a] = false; z.classList.remove('on'); } };
+  z.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { z.setPointerCapture(e.pointerId); } catch (_) {}
+    held.add(e.pointerId); keys[a] = true; z.classList.add('on');
+    press(state === 'play' ? a : 'jump');   // either thumb starts / continues from the overlays
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(ev, up);
+  zones.push({ z, held, a });
+}
+function releaseAll() {
+  for (const { z, held, a } of zones) { held.clear(); keys[a] = false; z.classList.remove('on'); }
+  keys.jump = keys.dash = false;
+}
+
+// ---------- no scroll / zoom / long-press ----------
+// no global touchstart preventDefault: it would swallow the buttons' click events
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => e.preventDefault());   // iOS pinch, double-tap zoom, long-press menu
+
+// ---------- fullscreen ----------
+const fsBtn = $('btnFull'), root = document.documentElement;
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+fsBtn.classList.toggle('hidden', installed || !(document.fullscreenEnabled || document.webkitFullscreenEnabled));   // iPhone Safari has no element fullscreen
+fsBtn.addEventListener('pointerdown', e => e.stopPropagation());   // don't jump via the stage handler
+fsBtn.addEventListener('click', async () => {
+  fsBtn.blur();   // so Space doesn't re-trigger it
+  try {
+    if (fsEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      await (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: 'hide' });
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});   // Android only
+    }
+  } catch (_) {}
+});
+
+// ---------- pause ----------
+const portrait = matchMedia('(orientation: portrait)');
+const blocked = () => document.body.classList.contains('touch') && portrait.matches;   // rotate prompt is showing
+function pause() {
+  releaseAll();
+  if (state !== 'play' || paused) return;
+  paused = true; S.shake = 0;
+  $('pause').classList.remove('hidden');
+}
+function resume() { paused = false; $('pause').classList.add('hidden'); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+portrait.addEventListener('change', () => { if (blocked()) pause(); });
+
+// ---------- haptics ----------
+const buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };   // Android; iOS Safari has no Vibration API
 
 function start() {
-  newRun(); state = 'play';
+  newRun(); state = 'play'; resume();
   Sound.startMusic();
   $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('wish').classList.add('hidden');
 }
 function nextWish() {
   $('wish').classList.add('hidden');
   S.spd = BASE_SPD; S.wishScore = 0;
-  resetWorld(); state = 'play';
+  resetWorld(); state = 'play'; resume();
 }
 
 // ---------- particles ----------
@@ -237,6 +303,7 @@ function hurt(reason) {
   S.lives--; S.shake = 8; S.flashMsg = reason; S.flashT = 1.2;
   if (S.lives > 0) Sound.sfx('hurt'); else { Sound.stopMusic(); Sound.sfx('gameover'); }
   state = 'dying'; S.dieT = 1;
+  buzz([80, 40, 120]);
   const y = Math.min(S.p.y, H - 10) + 7;
   burst(PX + 9, y, '#39c4d8', 16, 120); burst(PX + 9, y, '#4a4a4a', 16, 100); burst(PX + 9, y, '#ffd84a', 10, 140);
 }
@@ -335,6 +402,7 @@ function update(dt) {
     const gp = giftPos(g), gy = gp.y;
     if (PX + PW > gp.x && PX < gp.x + 8 && p.y + PH > gy && p.y < gy + 8) {
       g.dead = true; S.gifts++; S.score += 100;
+      buzz(20);
       Sound.sfx('gift');
       S.spd = Math.min(MAX_SPD, S.spd + SPD_PER_GIFT);
       burst(gp.x + 4, gy + 4, g.c[0], 6, 50); burst(gp.x + 4, gy + 4, g.c[1], 6, 50); burst(gp.x + 4, gy + 4, '#fff6b0', 6, 70);
@@ -477,20 +545,26 @@ function draw(dt) {
   }
 }
 
+// only touch the DOM when a value actually changed (avoids per-frame layout work)
+const hudLast = {};
+function setHud(id, v, html) { if (hudLast[id] === v) return; hudLast[id] = v; $(id)[html ? 'innerHTML' : 'textContent'] = v; }
 function hud() {
-  if (!S) { $('best').textContent = best; return; }
-  $('score').textContent = Math.floor(S.score);
-  $('best').textContent = Math.max(best, Math.floor(S.score));
-  $('gifts').textContent = S.gifts;
-  $('spd').textContent = (S.spd / BASE_SPD).toFixed(1);
-  $('lives').innerHTML = Array.from({ length: LIVES }, (_, i) => `<span class="${i < S.lives ? '' : 'gone'}">♥</span>`).join(' ');
+  if (!S) { setHud('best', best); return; }
+  setHud('score', Math.floor(S.score));
+  setHud('best', Math.max(best, Math.floor(S.score)));
+  setHud('gifts', S.gifts);
+  setHud('spd', (S.spd / BASE_SPD).toFixed(1));
+  if (hudLast.livesN !== S.lives) {
+    hudLast.livesN = S.lives;
+    setHud('lives', Array.from({ length: LIVES }, (_, i) => `<span class="${i < S.lives ? '' : 'gone'}">♥</span>`).join(' '), true);
+  }
 }
 
 // ---------- loop ----------
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (state === 'play') update(dt);
+  if (state === 'play') { if (!paused) update(dt); }
   else if (state === 'dying') {
     S.dieT -= dt; S.shake = Math.max(0, S.shake - dt * 15); S.flashT = Math.max(0, S.flashT - dt);
     updParts(dt, 0);
