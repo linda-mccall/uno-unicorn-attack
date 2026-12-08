@@ -284,6 +284,7 @@ const buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };   // Android
 function start() {
   newRun(); state = 'play'; resume();
   Sound.startMusic();
+  Net.startRun();
   $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('wish').classList.add('hidden');
 }
 function nextWish() {
@@ -322,6 +323,7 @@ function afterDeath() {
 function gameOver() {
   state = 'over'; S.wishT = 0.6;
   const sc = Math.floor(S.score);
+  Net.endRun(sc, S.gifts, S.t);   // analytics + leaderboard run check
   const nb = sc > best;
   if (nb) { best = sc; localStorage.setItem('xmasUnicornBest', best); }
   $('finalScore').textContent = sc; $('finalGifts').textContent = S.gifts;

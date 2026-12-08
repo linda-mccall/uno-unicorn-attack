@@ -54,8 +54,62 @@ Music and sound effect settings are remembered in the browser (`localStorage`).
 - `manifest.json` – web app manifest (Add to Home Screen)
 - `icons/` – home-screen icons
 - `audio.js` – synthesized music and sound effects, audio unlock, mute toggles
+- `net.js` – API client: run tracking for analytics and the leaderboard (no-op when opened as `file://` or offline)
 - `game.js` – game loop, physics, level generation, pixel-art sprites, rendering
+- `og-image.png` – 1200×630 link-preview (social share) image
+- `firebase.json` / `.firebaserc` – Firebase Hosting, Functions and emulator config; default project
+- `firestore.rules` / `firestore.indexes.json` – deny-all client rules; TTL on `runs` and `limits`
+- `functions/` – leaderboard + analytics API (Cloud Function `api`) and its emulator smoke test (`functions/test/smoke.mjs`)
 - `BACKLOG.md` – planned work items
+
+## Hosting & deploy (Firebase)
+
+Live at **https://christmas-unicorn-attack.web.app** (project `christmas-unicorn-attack`). Hosting serves the repo root as-is (no build step); `functions/`, Markdown and config files are excluded via the `ignore` list in `firebase.json`. Requests to `/api/**` are rewritten to the Cloud Function `api` (2nd gen, us-central1) on the same origin.
+
+Prerequisites:
+
+- [firebase-tools](https://firebase.google.com/docs/cli) and `firebase login`
+- The project on the **Blaze** plan (needed for Cloud Functions), ideally with a budget alert
+- Java (for the Firestore emulator)
+- `npm install --prefix functions`
+
+Commands:
+
+| Task | Command |
+|---|---|
+| Run locally (Hosting + API + Firestore emulators) | `firebase emulators:start --project demo-unicorn`, then open http://127.0.0.1:5050 |
+| Tests (starts emulators, runs smoke test) | `npm test --prefix functions` |
+| Deploy everything | `firebase deploy` |
+| Deploy game files only | `firebase deploy --only hosting` |
+
+- HTTPS is automatic on `*.web.app` and `*.firebaseapp.com`; plain HTTP redirects to HTTPS.
+- Locally the emulator may warn that Node does not match `nodejs22`; that is expected.
+- If deploy rejects the `ttl` field overrides, set TTL on `runs.expireAt` and `limits.expireAt` in Console → Firestore → TTL instead.
+- **Custom domain (later):** Console → Hosting → Add custom domain → add the DNS records shown → SSL is provisioned automatically. Then update `canonical`, `og:url`, `og:image` and `twitter:image` in `index.html`.
+- CI/CD is not set up yet; deploys are run locally.
+
+## API
+
+All responses are JSON; errors are `{ "error": "..." }`.
+
+| Method + path | Body | Result |
+|---|---|---|
+| `GET /api/health` | – | `{ ok: true }` |
+| `POST /api/runs` | – | `201 { runId }`; counts a play. Rate limited (30/min). |
+| `POST /api/runs/:id/end` | `{ score, gifts, runTime }` | `200 { ok: true }`. Server sanity-checks score vs. run time and presents; implausible runs get `422` and cannot be submitted. `404` unknown run, `409` already ended. |
+| `POST /api/scores` | `{ runId, name }` | `201 { ok: true, score }`. Name is 3 letters A–Z (blocklist applies). Score is taken from the validated run, not the request. One submission per run (`409`). Rate limited (10/min). |
+| `GET /api/scores/top?limit=N` | – | `{ scores: [{ name, score, gifts }] }`, N 1–50 (default 10) |
+| `GET /api/stats` | – | `{ plays, games, avgScore }` |
+
+The game calls `Net.startRun()` on start and `Net.endRun()` on game over; `Net.runId` is available for submitting a name.
+
+## Analytics & privacy
+
+- Only aggregate counters are kept (`stats/global`): plays, finished games and the score sum (→ average score).
+- No cookies, no third-party analytics, no personal data, so no consent banner is needed.
+- For rate limiting, the IP address is hashed (SHA-256 with the date as salt) and never stored raw; these records expire after a day. Run records expire after 7 days.
+- Firestore rules deny all direct client access; only the Cloud Function reads and writes data.
+- View stats: `curl https://christmas-unicorn-attack.web.app/api/stats`
 
 ## Tuning
 

@@ -1,0 +1,15 @@
+{
+  "name": "christmas-unicorn-attack-functions",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "cd .. && firebase emulators:exec --only hosting,functions,firestore --project demo-unicorn \"node functions/test/smoke.mjs\""
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
+  }
+}
