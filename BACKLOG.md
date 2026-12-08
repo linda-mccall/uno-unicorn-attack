@@ -47,10 +47,12 @@ Work items for Uno Unicorn Attack. Each item has a goal, scope and acceptance cr
 
 ## 3. Leaderboard
 
+**Status:** done (Firebase Functions + Firestore)
+
 **Goal:** Players can submit their score and see the top scores.
 
 **Scope**
-- Enter a name or initials (3-letter arcade style) on the Game Over screen
+- Enter a free name (3–12 chars) on the Game Over screen; one best score per name, personal highs auto-saved under the saved name
 - Global top 10 or top 50, plus the player's own best
 - Small backend API (submit score, get top scores) with a database
 - Basic anti-cheat: server-side sanity checks (score vs. run time and presents), rate limiting, profanity filter on names

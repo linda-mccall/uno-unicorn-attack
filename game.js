@@ -209,6 +209,7 @@ function press(action) {
 }
 const KEYMAP = { Space: 'jump', KeyZ: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', ArrowRight: 'dash', KeyD: 'dash' };
 addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement) return;   // typing a name
   if (e.code === 'KeyM' || e.code === 'KeyN') { if (!e.repeat) (e.code === 'KeyM' ? Sound.toggleMusic : Sound.toggleSfx)(); return; }
   const a = KEYMAP[e.code]; if (!a) return;
   e.preventDefault();
@@ -282,6 +283,7 @@ portrait.addEventListener('change', () => { if (blocked()) pause(); });
 const buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };   // Android; iOS Safari has no Vibration API
 
 function start() {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();   // close name input / keyboard
   newRun(); state = 'play'; resume();
   Sound.startMusic();
   Net.startRun();
@@ -329,6 +331,7 @@ function gameOver() {
   $('finalScore').textContent = sc; $('finalGifts').textContent = S.gifts;
   $('newBest').classList.toggle('hidden', !nb);
   $('over').classList.remove('hidden');
+  Board.gameOver(sc);   // leaderboard: auto-saves personal highs under the saved name
 }
 
 // ---------- update ----------

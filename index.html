@@ -67,6 +67,20 @@
   #zoneDash span { left: calc(4% + env(safe-area-inset-left)); background: rgba(192,38,45,.35); }
   #zoneJump span { right: calc(4% + env(safe-area-inset-right)); background: rgba(31,138,76,.35); }
   .zone.on span { opacity: .9; transform: scale(.92); }
+  /* leaderboard: right-hand column on title + game over */
+  .cols { display: flex; align-items: center; justify-content: center; gap: 5%; width: 100%; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: .8em; }
+  .board { font-size: .75em; line-height: 1.7; text-align: left; min-width: 30%; }
+  .board h2 { font-size: 1em; color: #3a8dff; font-weight: normal; margin-bottom: .3em; }
+  .board ol { list-style: none; }
+  .board li { display: flex; justify-content: space-between; gap: 1em; }
+  .board .me { color: #ffd84a; }
+  .board .gap { color: #667; }
+  #lbPanel { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: .5em; }   /* above the thumb zones */
+  #nameForm { display: flex; gap: 6px; }
+  #nameInput { user-select: text; -webkit-user-select: text; font-family: inherit; font-size: max(16px, 1em); width: 12ch; background: #0b0f24; color: #fff; border: 2px solid #fff; padding: 4px; }   /* iOS needs text select to type; 16px avoids focus zoom */
+  #lbPanel button { font-family: inherit; font-size: clamp(6px, 1.1vw, 10px); padding: 4px 6px; background: rgba(8,10,30,.6); color: #fff; border: 2px solid #fff; cursor: pointer; touch-action: manipulation; }
+  @media (max-height: 360px) { .board h2 { display: none; } }
   #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #0b0f24; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; font-size: 12px; line-height: 1.8; }
   @media (orientation: portrait) { body.touch #rotate { display: flex; } }
   #rotate .phone { width: 36px; height: 60px; border: 4px solid #fff; border-radius: 6px; animation: tilt 2s steps(4) infinite; }
@@ -87,10 +101,12 @@
       <button id="btnFull" class="hidden" data-id="fullscreen-button" tabindex="-1" aria-label="Fullscreen"><svg viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="1.5"><path d="M1 4V1h3M6 1h3v3M9 6v3H6M4 9H1V6"/></svg></button>
     </div>
     <div id="title" class="overlay" data-id="title-screen">
+      <div class="cols"><div class="col">
       <h1>CHRISTMAS<br><em>UNICORN</em> ATTACK</h1>
       <div>Grab presents to go faster.<br>DASH to smash giant sprouts - touch one and lose a wish!</div>
       <div class="small"><span class="kbd-only">JUMP: Z / SPACE / ↑ &nbsp; (press twice for double jump)<br>DASH: X / SHIFT / →<br>MUSIC: M &nbsp; SFX: N</span><span class="touch-only">LEFT THUMB: DASH &nbsp; RIGHT THUMB: JUMP<br>(tap twice to double jump, hold to jump higher)</span></div>
       <div class="blink"><span class="kbd-only">PRESS JUMP TO START</span><span class="touch-only">TAP TO START</span></div>
+      </div><div id="boardTitle" class="board" data-id="title-leaderboard"></div></div>
     </div>
     <div id="wish" class="overlay hidden" data-id="wish-screen">
       <h1><em id="wishReason">OUCH!</em></h1>
@@ -99,10 +115,17 @@
       <div class="blink"><span class="kbd-only">PRESS JUMP TO MAKE YOUR NEXT WISH!</span><span class="touch-only">TAP TO MAKE YOUR NEXT WISH!</span></div>
     </div>
     <div id="over" class="overlay hidden" data-id="game-over-screen">
+      <div class="cols"><div class="col">
       <h1><em>GAME OVER</em></h1>
       <div>SCORE <span id="finalScore">0</span><br>PRESENTS <span id="finalGifts">0</span></div>
       <div id="newBest" class="blink hidden">★ NEW BEST ★</div>
+      <div id="lbPanel" data-id="leaderboard-submit">
+        <form id="nameForm" class="hidden"><input id="nameInput" maxlength="12" placeholder="YOUR NAME" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-id="name-input"><button type="submit" data-id="name-submit">SAVE</button></form>
+        <div id="lbMsg" class="small"></div>
+        <button id="lbChange" type="button" class="hidden" data-id="change-name">CHANGE NAME</button>
+      </div>
       <div class="blink"><span class="kbd-only">PRESS JUMP TO PLAY AGAIN</span><span class="touch-only">TAP TO PLAY AGAIN</span></div>
+      </div><div id="boardOver" class="board" data-id="gameover-leaderboard"></div></div>
     </div>
     <div id="pause" class="overlay hidden" data-id="pause-screen">
       <h1>PAUSED</h1>
@@ -115,6 +138,7 @@
 <div id="rotate" data-id="rotate-prompt"><div class="phone"></div><div>ROTATE YOUR DEVICE</div><div style="color:#9fb3ff;font-size:.8em">Best played in landscape</div></div>
 <script src="audio.js"></script>
 <script src="net.js"></script>
+<script src="board.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

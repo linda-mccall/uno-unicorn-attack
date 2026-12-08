@@ -14,9 +14,13 @@ const db = getFirestore();
 const DAY = 24 * 3600 * 1000;
 const MAX_SCORE = 10000000;
 const MAX_RUNTIME = 4 * 3600;            // seconds
-const NAME_RE = /^[A-Z]{3}$/;
-const BLOCKED = new Set(['ASS', 'FUK', 'FUC', 'FUQ', 'SEX', 'KKK', 'NIG', 'FAG', 'CUM', 'TIT',
-  'DIK', 'DIC', 'COK', 'CUN', 'JIZ', 'PIS', 'POO', 'WTF', 'NAZ']);
+const NAME_RE = /^[A-Za-z0-9 _-]{3,12}$/;
+const TOKEN_RE = /^[a-f0-9]{32}$/;       // random per-device id, only its hash is stored
+const RUDE_PARTS = ['fuck', 'shit', 'cunt', 'nigg', 'fagg', 'nazi', 'rape', 'cock', 'dick', 'puss', 'whore',
+  'slut', 'bitch', 'twat', 'wank', 'porn', 'penis', 'vagin', 'jizz', 'kkk'];      // banned anywhere in the name
+const RUDE_WORDS = new Set(['ass', 'fuk', 'fuc', 'fuq', 'sex', 'fag', 'cum', 'tit', 'dik', 'poo', 'wtf',
+  'piss', 'hitler']);                                                            // banned as a whole word
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' };
 const statsRef = db.doc('stats/global');
 
 // ---------- helpers ----------
@@ -26,6 +30,14 @@ class HttpError extends Error {
 const fail = (status, message) => { throw new HttpError(status, message); };
 const later = ms => Timestamp.fromMillis(Date.now() + ms);
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+const sha256hex = s => crypto.createHash('sha256').update(s).digest('hex');
+const cleanName = raw => String(raw ?? '').trim().replace(/\s+/g, ' ');
+
+function isRude(name) {
+  const s = name.toLowerCase().replace(/[013457@$]/g, c => LEET[c]);
+  const letters = s.replace(/[^a-z]/g, '');
+  return RUDE_PARTS.some(w => letters.includes(w)) || s.split(/[ _-]+/).some(w => RUDE_WORDS.has(w));
+}
 
 // Fixed 60 s window per (hashed IP, bucket); raw IP is never stored
 async function limited(req, bucket, max) {
@@ -80,30 +92,61 @@ async function endRun(id, body) {
   return [200, { ok: true }];
 }
 
-async function submitScore(body) {
-  const { runId } = body || {};
-  const name = String((body && body.name) || '').trim().toUpperCase();
+// Cheap sync validation, done before the rate limiter so bad input costs no writes
+function parseSubmit(body) {
+  const { runId, token } = body || {};
+  const name = cleanName(body && body.name);
   if (typeof runId !== 'string' || !runId || runId.includes('/')) fail(400, 'invalid runId');
-  if (!NAME_RE.test(name) || BLOCKED.has(name)) fail(400, 'invalid name');
-  const runRef = db.collection('runs').doc(runId);
-  const score = await db.runTransaction(async tx => {
-    const snap = await tx.get(runRef);
-    if (!snap.exists) fail(404, 'run not found');
-    const run = snap.data();
+  if (!NAME_RE.test(name) || isRude(name)) fail(400, 'invalid name');
+  if (typeof token !== 'string' || !TOKEN_RE.test(token)) fail(400, 'invalid token');
+  return { runId, name, key: 'n:' + name.toLowerCase(), tokenHash: sha256hex(token) };   // 'n:' avoids reserved __x__ ids
+}
+
+// One doc per case-insensitive name keeping only its best score; the first device to use a name owns it
+async function submitScore(p) {
+  const runRef = db.collection('runs').doc(p.runId);
+  const playerRef = db.collection('players').doc(p.key);
+  const { score, best, improved } = await db.runTransaction(async tx => {
+    const [runSnap, playerSnap] = await Promise.all([tx.get(runRef), tx.get(playerRef)]);
+    if (!runSnap.exists) fail(404, 'run not found');
+    const run = runSnap.data();
     if (!run.ended || run.valid !== true) fail(409, 'run not eligible');
     if (run.submitted) fail(409, 'score already submitted');
+    const player = playerSnap.exists ? playerSnap.data() : null;
+    if (player && player.tokenHash !== p.tokenHash) fail(409, 'name taken');   // before any write: run stays submittable
     // score comes from the server-validated run, never the request body
-    tx.set(db.collection('scores').doc(runId), { name, score: run.score, gifts: run.gifts, createdAt: Timestamp.now() });
+    const better = !player || run.score > player.score;
+    if (better) {
+      tx.set(playerRef, { name: p.name, tokenHash: p.tokenHash, score: run.score, gifts: run.gifts, runId: p.runId, updatedAt: Timestamp.now() });
+    } else if (player.name !== p.name) {
+      tx.update(playerRef, { name: p.name });
+    }
     tx.update(runRef, { submitted: true });
-    return run.score;
+    return { best: better ? run.score : player.score, improved: better, score: run.score };
   });
-  return [201, { ok: true, score }];
+  return [201, { ok: true, score, best, improved, ...(await board(p.name)) }];
+}
+
+// Top n players plus the named player's own best and rank (null if unknown)
+async function board(name, n = 10) {
+  const players = db.collection('players');
+  const snap = await players.orderBy('score', 'desc').limit(n).get();
+  const scores = snap.docs.map(d => { const s = d.data(); return { name: s.name, score: s.score, gifts: s.gifts }; });
+  let me = null;
+  if (name) {
+    const doc = await players.doc('n:' + name.toLowerCase()).get();
+    if (doc.exists) {
+      const { name: shown, score } = doc.data();
+      const above = (await players.where('score', '>', score).count().get()).data().count;
+      me = { name: shown, score, rank: above + 1 };
+    }
+  }
+  return { scores, me };
 }
 
 async function topScores(query) {
   const n = Math.min(50, Math.max(1, parseInt(query.limit, 10) || 10));
-  const snap = await db.collection('scores').orderBy('score', 'desc').limit(n).get();
-  return [200, { scores: snap.docs.map(d => { const s = d.data(); return { name: s.name, score: s.score, gifts: s.gifts }; }) }];
+  return [200, await board(cleanName(query.name) || null, n)];
 }
 
 async function stats() {
@@ -124,10 +167,14 @@ async function route(req, res) {
   }
   if ((mm = path.match(/^\/runs\/([A-Za-z0-9]+)\/end$/))) return only('POST', () => endRun(mm[1], req.body));
   if (path === '/scores') {
-    return only('POST', async () => ((await limited(req, 'scores', 10)) ? fail(429, 'too many requests') : submitScore(req.body)));
+    return only('POST', async () => {
+      const p = parseSubmit(req.body);
+      return (await limited(req, 'scores', 10)) ? fail(429, 'too many requests') : submitScore(p);
+    });
   }
   if (path === '/scores/top') {
-    res.set('Cache-Control', 'public, max-age=30');
+    // a personal rank must not be served stale from the Hosting CDN
+    res.set('Cache-Control', req.query.name ? 'no-store' : 'public, max-age=30');
     return only('GET', () => topScores(req.query));
   }
   if (path === '/stats') {

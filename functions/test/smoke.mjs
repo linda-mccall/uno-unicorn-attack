@@ -13,7 +13,7 @@ async function call(method, path, body) {
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* html or empty */ }
-  return { status: res.status, json, text };
+  return { status: res.status, json, text, headers: res.headers };
 }
 const newRun = async () => {
   const r = await call('POST', '/api/runs');
@@ -21,6 +21,13 @@ const newRun = async () => {
   assert.ok(r.json.runId);
   return r.json.runId;
 };
+const finishedRun = async (score, gifts = 0, runTime = 1) => {
+  const id = await newRun();
+  const e = await call('POST', `/api/runs/${id}/end`, { score, gifts, runTime });
+  assert.equal(e.status, 200, `end run: ${e.text}`);
+  return id;
+};
+const tokA = 'a'.repeat(32), tokB = 'b'.repeat(32);
 let n = 0;
 const ok = msg => console.log(`ok ${++n} - ${msg}`);
 
@@ -44,7 +51,7 @@ ok('run start/end, double end rejected');
 const cheat = await newRun();
 r = await call('POST', `/api/runs/${cheat}/end`, { score: 999999, gifts: 0, runTime: 1 });
 assert.equal(r.status, 422, r.text);
-r = await call('POST', '/api/scores', { runId: cheat, name: 'XYZ' });
+r = await call('POST', '/api/scores', { runId: cheat, name: 'Cheater', token: tokA });
 assert.equal(r.status, 409, r.text);
 ok('implausible score rejected (422) and cannot submit');
 
@@ -54,24 +61,55 @@ r = await call('POST', `/api/runs/${good}/end`, { score: -1, gifts: 0, runTime: 
 assert.equal(r.status, 400, r.text);
 ok('end validation: missing run 404, bad body 400');
 
-r = await call('POST', '/api/scores', { runId: good, name: 'abc' });
+r = await call('POST', '/api/scores', { runId: good, name: 'Bob', token: tokA });
 assert.equal(r.status, 201, r.text);
 assert.equal(r.json.score, 120);
-r = await call('POST', '/api/scores', { runId: good, name: 'abc' });
+assert.equal(r.json.improved, true);
+assert.ok(r.json.me.rank >= 1, r.text);
+assert.ok(r.json.scores.some(s => s.name === 'Bob'), r.text);
+r = await call('POST', '/api/scores', { runId: good, name: 'Bob', token: tokA });
 assert.equal(r.status, 409, r.text);
-const other = await newRun();
-r = await call('POST', `/api/runs/${other}/end`, { score: 50, gifts: 0, runTime: 1 });
-assert.equal(r.status, 200, r.text);
-r = await call('POST', '/api/scores', { runId: other, name: 'ass' });
-assert.equal(r.status, 400, r.text);
-r = await call('POST', '/api/scores', { runId: other, name: 'AB1' });
-assert.equal(r.status, 400, r.text);
-ok('score submit + 3-letter name validation');
+ok('score submit returns board + rank, double submit rejected');
 
-r = await call('GET', '/api/scores/top?limit=5');
+const other = await finishedRun(50);
+for (const body of [
+  { name: 'ab', token: tokA }, { name: 'x'.repeat(13), token: tokA }, { name: '<b>hi', token: tokA },
+  { name: 'Fuck You', token: tokA }, { name: 'ass', token: tokA }, { name: 'Valid' }, { name: 'Valid', token: 'zz' },
+]) {
+  r = await call('POST', '/api/scores', { runId: other, ...body });
+  assert.equal(r.status, 400, `${JSON.stringify(body)}: ${r.text}`);
+}
+ok('name/token validation: 3-12 chars, no markup, no profanity, token required');
+
+r = await call('POST', '/api/scores', { runId: other, name: 'BOB', token: tokB });
+assert.equal(r.status, 409, r.text);
+assert.equal(r.json.error, 'name taken');
+r = await call('POST', '/api/scores', { runId: other, name: 'Alice 2', token: tokB });
+assert.equal(r.status, 201, r.text);
+ok('name owned by another device -> 409 name taken, run still submittable');
+
+r = await call('POST', '/api/scores', { runId: await finishedRun(60), name: 'bob', token: tokA });
+assert.equal(r.status, 201, r.text);
+assert.equal(r.json.improved, false);
+assert.equal(r.json.best, 120);
+r = await call('POST', '/api/scores', { runId: await finishedRun(300, 2, 3), name: 'Bob', token: tokA });
+assert.equal(r.status, 201, r.text);
+assert.equal(r.json.improved, true);
+r = await call('GET', '/api/scores/top?limit=50');
 assert.equal(r.status, 200, r.text);
-assert.ok(r.json.scores.some(s => s.name === 'ABC' && s.score === 120), r.text);
-ok('top scores');
+const bobs = r.json.scores.filter(s => s.name.toLowerCase() === 'bob');
+assert.equal(bobs.length, 1, r.text);
+assert.equal(bobs[0].score, 300);
+ok('one entry per case-insensitive name, keeps best score');
+
+r = await call('GET', '/api/scores/top?limit=1&name=alice%202');
+assert.equal(r.status, 200, r.text);
+assert.equal(r.json.scores.length, 1);
+assert.deepEqual(r.json.me, { name: 'Alice 2', score: 50, rank: 2 });
+assert.match(r.headers.get('cache-control') || '', /no-store/);
+r = await call('GET', '/api/scores/top?name=nobody');
+assert.equal(r.json.me, null);
+ok('top scores with own rank (me), no-store when named');
 
 r = await call('GET', '/api/stats');
 assert.equal(r.status, 200, r.text);

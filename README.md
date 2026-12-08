@@ -38,6 +38,10 @@ Music and sound effect settings are remembered in the browser (`localStorage`).
 - Some platforms have an **upper ledge**: land on it or run in the lane underneath.
 - Sprouts are spaced so you can always dash again, jump over or change lanes before you reach the next one.
 - Best score is saved in the browser (`localStorage`).
+- **Leaderboard:** the title and Game Over screens show the global top 10, plus your own best and rank if you are outside it. The board is hidden when the game is opened as `file://` or offline.
+- On Game Over, type a name (3–12 letters, numbers, spaces, `-` or `_`) and press SAVE/Enter. The name is remembered in this browser.
+- After that, a new **personal high** under the saved name is **saved automatically**; other runs just show your best. Use **CHANGE NAME** to save under a different name.
+- Each name has **one entry that keeps its highest score**. Names are case-insensitive and belong to the browser that first used them; another browser gets `NAME TAKEN`.
 
 ## Audio & licensing
 
@@ -54,7 +58,8 @@ Music and sound effect settings are remembered in the browser (`localStorage`).
 - `manifest.json` – web app manifest (Add to Home Screen)
 - `icons/` – home-screen icons
 - `audio.js` – synthesized music and sound effects, audio unlock, mute toggles
-- `net.js` – API client: run tracking for analytics and the leaderboard (no-op when opened as `file://` or offline)
+- `net.js` – API client: run tracking, score submit and top scores (no-op when opened as `file://` or offline)
+- `board.js` – leaderboard UI: title + Game Over boards, name entry, auto-save of personal highs
 - `game.js` – game loop, physics, level generation, pixel-art sprites, rendering
 - `og-image.png` – 1200×630 link-preview (social share) image
 - `firebase.json` / `.firebaserc` – Firebase Hosting, Functions and emulator config; default project
@@ -97,17 +102,20 @@ All responses are JSON; errors are `{ "error": "..." }`.
 | `GET /api/health` | – | `{ ok: true }` |
 | `POST /api/runs` | – | `201 { runId }`; counts a play. Rate limited (30/min). |
 | `POST /api/runs/:id/end` | `{ score, gifts, runTime }` | `200 { ok: true }`. Server sanity-checks score vs. run time and presents; implausible runs get `422` and cannot be submitted. `404` unknown run, `409` already ended. |
-| `POST /api/scores` | `{ runId, name }` | `201 { ok: true, score }`. Name is 3 letters A–Z (blocklist applies). Score is taken from the validated run, not the request. One submission per run (`409`). Rate limited (10/min). |
-| `GET /api/scores/top?limit=N` | – | `{ scores: [{ name, score, gifts }] }`, N 1–50 (default 10) |
+| `POST /api/scores` | `{ runId, name, token }` | `201 { ok, score, best, improved, scores, me }`. Name: 3–12 chars `A-Z a-z 0-9 space - _`, trimmed, inner spaces collapsed, profanity filter. `token`: 32-hex device id. One entry per case-insensitive name in `players`, keeping the best score (`improved` = this run raised it). The first token to use a name owns it; another token gets `409 name taken` and the run stays submittable. Score is taken from the validated run, not the request. One submission per run (`409`). `400` for bad input (checked before the rate limit), then rate limited (10/min). |
+| `GET /api/scores/top?limit=N&name=X` | – | `{ scores: [{ name, score, gifts }], me }`, N 1–50 (default 10). `me` = `{ name, score, rank }` for name X, or `null`. Cached 30 s without `name`, `no-store` with it. |
 | `GET /api/stats` | – | `{ plays, games, avgScore }` |
 
-The game calls `Net.startRun()` on start and `Net.endRun()` on game over; `Net.runId` is available for submitting a name.
+The game calls `Net.startRun()` on start, `Net.endRun()` on game over, then `Board.gameOver(score)`. `Net.submit(name)` waits for `endRun` before posting the score.
 
 ## Analytics & privacy
 
 - Only aggregate counters are kept (`stats/global`): plays, finished games and the score sum (→ average score).
 - No cookies, no third-party analytics, no personal data, so no consent banner is needed.
 - For rate limiting, the IP address is hashed (SHA-256 with the date as salt) and never stored raw; these records expire after a day. Run records expire after 7 days.
+- The leaderboard stores the chosen name, best score and presents in `players`. These entries do not expire.
+- The browser keeps the name (`xmasUnicornName`) and a random device token (`xmasUnicornToken`) in `localStorage`. The token proves the name belongs to this browser; only its SHA-256 hash is stored server-side.
+- The old `scores` collection (3-letter, one doc per run) is no longer used; its docs can be deleted in the console.
 - Firestore rules deny all direct client access; only the Cloud Function reads and writes data.
 - View stats: `curl https://christmas-unicorn-attack.web.app/api/stats`
 
