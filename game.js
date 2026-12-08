@@ -12,7 +12,7 @@ const BASE_SPD = 115, SPD_PER_GIFT = 5, MAX_SPD = 270;
 const DASH_T = 0.38, DASH_CD = 0.55, DASH_MULT = 2.1;
 const LIVES = 3;
 const PX = 64;                 // unicorn screen x
-const PW = 18, PH = 15;        // unicorn hitbox (matches sprite)
+const PW = 18, PH = 16;        // unicorn hitbox (matches sprite)
 
 // ---------- sprites (from reference unicorn) ----------
 const UNI_TOP = [
@@ -26,16 +26,19 @@ const UNI_TOP = [
   "..CC....CBBB......",
   ".CCBBBBBBBBB......",
   ".CCBBBBBBBBB......",
-  "CC.BBBBBBBBBBB....",
-  "C..BBBBBBBB..B....",
+  "CC.BBBBBBBBB......",
+  "C..BBBBBBBBB......",
 ];
+// 4-frame gallop: near legs B/f, far legs b/g (shaded) — hind pair cols 3-5, front pair cols 11-12
 const UNI_LEGS = [
-  ["...B..B...B..B....", "..B...B...B..BB...", "..f...f...f......."],
-  ["....B.B..B.B......", "....B..B.B..B.....", "...f...f.f...f...."],
+  ["...BBB.....BB.....", "...Bb.......bB....", "..B.b.......b.B...", ".f.g.........g.f.."],
+  ["...BBB.....BB.....", "....bB.....bB.....", ".....bB...b.B.....", ".....g.f..g.f....."],
+  ["...BBB.....BB.....", "....bB......bB....", ".....bB....gf.....", ".....gf..........."],
+  ["...BBB.....BB.....", "....B.......bB....", "...Bb........bf...", "..fg.........g...."],
 ];
-const UNI_JUMP = ["..BB.....B.BB.....", ".B.......B...B....", ".f.......f........"];
-// white & blue unicorn, gold horn, reindeer antler, red nose
-const UNI_PAL = { B: '#f4f8ff', C: '#3a8dff', D: '#1d4fb8', h: '#ffd84a', w: '#c99a1e', a: '#9a6230', R: '#ff2a2a', e: '#0b1838', f: '#7aa6e0' };
+const UNI_JUMP = ["...BBB.....BB.....", "...Bb.......bB....", "..Bb.......gf.....", ".fg..............."];
+// white & blue unicorn, silver horn, reindeer antler, red nose
+const UNI_PAL = { B: '#f4f8ff', C: '#3a8dff', D: '#1d4fb8', h: '#ffffff', w: '#9aa6b8', a: '#9a6230', R: '#ff2a2a', e: '#0b1838', f: '#7aa6e0', b: '#b9cbea', g: '#4f78b8' };
 
 // Brussels sprout obstacle: 16x16, angry face so it reads as danger
 const SPROUT = (() => {
@@ -501,7 +504,7 @@ function drawUnicorn(p) {
   const tint = dashing && Math.floor(S.t * 30) % 2 ? '#ffd84a' : null;
   const y = Math.round(p.y);
   sprite(UNI_TOP, UNI_PAL, PX, y, tint);
-  const legs = !p.ground ? UNI_JUMP : UNI_LEGS[Math.floor(S.t * 10) % 2];
+  const legs = !p.ground ? UNI_JUMP : UNI_LEGS[Math.floor(S.t * 14) % 4];
   sprite(legs, UNI_PAL, PX, y + 12, tint);
 }
 
@@ -536,7 +539,7 @@ function draw(dt) {
     // title idle: unicorn prancing on snow
     drawPlat({ x: -10, y: 140, w: 340 });
     sprite(UNI_TOP, UNI_PAL, 150, 113);
-    sprite(UNI_LEGS[Math.floor(performance.now() / 100) % 2], UNI_PAL, 150, 125);
+    sprite(UNI_LEGS[Math.floor(performance.now() / 72) % 4], UNI_PAL, 150, 125);
   }
   drawFlakes(dt);
   ctx.restore();
