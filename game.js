@@ -184,6 +184,7 @@ function press(action) {
     if (p.jumps < 2) {
       p.vy = -JUMP_V * (p.jumps === 0 ? 1 : 0.92);
       p.jumps++; p.holdT = HOLD_T; p.ground = false; p.dashT = 0;
+      Sound.sfx(p.jumps === 2 ? 'jump2' : 'jump');
       burst(PX + 6, p.y + PH, p.jumps === 2 ? '#39c4d8' : '#ffffff', 6);
     }
   } else if (action === 'dash' && state === 'play') {
@@ -192,11 +193,13 @@ function press(action) {
       p.dashT = DASH_T; p.dashCd = DASH_T + DASH_CD; p.vy = 0;
       if (p.jumps > 1) p.jumps = 1;   // dashing in mid-air gives back a jump
       S.shake = 2;
+      Sound.sfx('dash');
     }
   }
 }
 const KEYMAP = { Space: 'jump', KeyZ: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', ArrowRight: 'dash', KeyD: 'dash' };
 addEventListener('keydown', e => {
+  if (e.code === 'KeyM' || e.code === 'KeyN') { if (!e.repeat) (e.code === 'KeyM' ? Sound.toggleMusic : Sound.toggleSfx)(); return; }
   const a = KEYMAP[e.code]; if (!a) return;
   e.preventDefault();
   if (!keys[a]) press(a);
@@ -208,10 +211,13 @@ for (const [id, a] of [['btnJump', 'jump'], ['btnDash', 'dash']]) {
   b.addEventListener('pointerdown', e => { e.preventDefault(); keys[a] = true; b.classList.add('on'); press(a); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { keys[a] = false; b.classList.remove('on'); });
 }
+for (const [id, fn] of [['btnMusic', 'toggleMusic'], ['btnSfx', 'toggleSfx']])
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound[fn](); });
 $('stage').addEventListener('pointerdown', () => press('jump'));
 
 function start() {
   newRun(); state = 'play';
+  Sound.startMusic();
   $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('wish').classList.add('hidden');
 }
 function nextWish() {
@@ -232,6 +238,7 @@ function burst(x, y, col, n, spd = 60) {
 function hurt(reason) {
   if (state !== 'play') return;
   S.lives--; S.shake = 8; S.flashMsg = reason; S.flashT = 1.2;
+  if (S.lives > 0) Sound.sfx('hurt'); else { Sound.stopMusic(); Sound.sfx('gameover'); }
   state = 'dying'; S.dieT = 1;
   const y = Math.min(S.p.y, H - 10) + 7;
   burst(PX + 9, y, '#39c4d8', 16, 120); burst(PX + 9, y, '#4a4a4a', 16, 100); burst(PX + 9, y, '#ffd84a', 10, 140);
@@ -317,6 +324,7 @@ function update(dt) {
     if (PX + PW - 3 > c.x + 2 && PX + 3 < c.x + sz - 2 && p.y + PH > c.y + 3 && p.y < c.y + sz - 2) {
       if (dashing) {
         c.dead = true; S.score += 50 * c.s; S.shake = 3 + c.s * 2;
+        Sound.sfx('smash');
         burst(c.x + sz / 2, c.y + sz / 2, '#5cc83a', 12 * c.s, 110);
         burst(c.x + sz / 2, c.y + sz / 2, '#2f8a22', 8 * c.s, 90);
         burst(c.x + sz / 2, c.y + sz / 2, '#c9f59a', 6 * c.s, 70);
@@ -330,6 +338,7 @@ function update(dt) {
     const gp = giftPos(g), gy = gp.y;
     if (PX + PW > gp.x && PX < gp.x + 8 && p.y + PH > gy && p.y < gy + 8) {
       g.dead = true; S.gifts++; S.score += 100;
+      Sound.sfx('gift');
       S.spd = Math.min(MAX_SPD, S.spd + SPD_PER_GIFT);
       burst(gp.x + 4, gy + 4, g.c[0], 6, 50); burst(gp.x + 4, gy + 4, g.c[1], 6, 50); burst(gp.x + 4, gy + 4, '#fff6b0', 6, 70);
     }
@@ -490,6 +499,7 @@ function loop(now) {
     updParts(dt, 0);
     if (S.dieT <= 0) afterDeath();
   } else if (S) S.wishT -= dt;
+  if (S) Sound.setIntensity(S.spd / BASE_SPD);
   draw(dt); hud();
   requestAnimationFrame(loop);
 }
