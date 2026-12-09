@@ -287,6 +287,7 @@ function start() {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();   // close name input / keyboard
   newRun(); state = 'play'; resume();
   Sound.startMusic();
+  document.body.classList.add('playing');   // show audio buttons
   Net.startRun();
   $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('lifeLost').classList.add('hidden');
 }
@@ -325,6 +326,7 @@ function afterDeath() {
 
 function gameOver() {
   state = 'over'; S.lifeT = 0.6;
+  document.body.classList.remove('playing');   // hide audio buttons
   const sc = Math.floor(S.score);
   Net.endRun(sc, S.gifts, S.t);   // analytics + leaderboard run check
   const nb = sc > best;

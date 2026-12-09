@@ -49,6 +49,7 @@
   #audioBtns { position: absolute; top: 2.2%; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 2; }
   #audioBtns button { font-family: inherit; font-size: clamp(6px, 1.1vw, 10px); padding: 4px 6px; background: rgba(8,10,30,.6); color: #fff; border: 2px solid #fff; cursor: pointer; touch-action: manipulation; }
   #audioBtns button.off { opacity: .5; }
+  body:not(.playing) #btnMusic, body:not(.playing) #btnSfx, body:not(.playing) #btnTrack { display: none; }   /* audio buttons only during a run */
   #btnFull { display: flex; align-items: center; }
   #btnFull svg { width: 1.4em; height: 1.4em; }
   /* touch layout: letterboxed 16:9 that fills the screen */

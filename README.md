@@ -18,6 +18,8 @@ Open `index.html` in any modern browser. No build step or install needed.
 
 With a mouse, clicking the game also jumps.
 
+The ♪, SFX and ♫ buttons only appear during a run (music only plays then); the keys work at any time.
+
 Music, track choice and sound effect settings are remembered in the browser (`localStorage`).
 
 ## Mobile

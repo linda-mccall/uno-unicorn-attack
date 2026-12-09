@@ -118,9 +118,9 @@ const SFX = {
   jump2: t => { tone('square', 520, 1240, 0.1, 0.13, t); tone('square', 1568, 1568, 0.05, 0.08, t + 0.05); },
   dash: t => sweepNoise(t, WHOOSH_LEN, 'lowpass', 0.7, [[400, 0], [5000, 0.35], [600, 1]], 0.7, 0.3, 0.8), // W1 air swoosh
   gift: t => { bell(t, 2093, 0.07); bell(t + 0.06, 2637, 0.06); bell(t + 0.12, 2349, 0.05); },
-  smash: t => { // crunch + comic groan
-    for (let i = 0; i < 4; i++) noise(0.035, 0.4 - i * 0.07, 'bandpass', 2500 - i * 300, 800, t + i * 0.022, sfxBus, 2);
-    ohNo(t + 0.05);
+  smash: t => { // crunch + comic groan, at 80% volume
+    for (let i = 0; i < 4; i++) noise(0.035, (0.4 - i * 0.07) * 0.8, 'bandpass', 2500 - i * 300, 800, t + i * 0.022, sfxBus, 2);
+    ohNo(t + 0.05, 0.8, 0.72);
   },
   hurt: t => neigh(t, 0.9, 1),
   gameover: t => sadJingle(neigh(t, 1.4, 0.85) + 0.1),
