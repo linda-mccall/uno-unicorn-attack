@@ -110,7 +110,7 @@ window.Board = {
       $('lbChange').classList.remove('hidden');
       load($('boardOver'));
     } else {
-      showForm(true);   // no autofocus: Space must still restart, no mobile keyboard pop-up
+      showForm(true);   // no autofocus: Z must still restart, no mobile keyboard pop-up
       load($('boardOver'));
     }
   },

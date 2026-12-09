@@ -112,7 +112,7 @@ function newRun() {
     t: 0, score: 0, gifts: 0, lives: LIVES, dist: 0,
     spd: BASE_SPD, shake: 0, flashMsg: '', flashT: 0,
     p: { y: 0, vy: 0, ground: false, jumps: 0, holdT: 0, dashT: 0, dashCd: 0, inv: 0, trail: [] },
-    plats: [], obs: [], gifts_: [], parts: [], bgX: 0, dieT: 0, wishT: 0,
+    plats: [], obs: [], gifts_: [], parts: [], bgX: 0, dieT: 0, lifeT: 0,
   };
   resetWorld();
 }
@@ -187,8 +187,8 @@ const gift = (x, y) => ({ x, y, c: GIFT_COLS[Math.random() * GIFT_COLS.length | 
 function press(action) {
   if (paused) { if (!blocked()) resume(); return; }
   if (action === 'jump') {
-    if (state === 'title' || state === 'over') { if (!S || S.wishT <= 0) start(); return; }
-    if (state === 'wish') { if (S.wishT <= 0) nextWish(); return; }
+    if (state === 'title' || state === 'over') { if (!S || S.lifeT <= 0) start(); return; }
+    if (state === 'life') { if (S.lifeT <= 0) nextLife(); return; }
     if (state !== 'play') return;
     const p = S.p;
     if (p.jumps < 2) {
@@ -207,7 +207,7 @@ function press(action) {
     }
   }
 }
-const KEYMAP = { Space: 'jump', KeyZ: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', ArrowRight: 'dash', KeyD: 'dash' };
+const KEYMAP = { KeyZ: 'jump', KeyX: 'dash' };
 const AUDIO_KEYS = { KeyM: 'toggleMusic', KeyN: 'toggleSfx', KeyB: 'nextTrack' };
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement) return;   // typing a name
@@ -257,7 +257,7 @@ const installed = matchMedia('(display-mode: fullscreen), (display-mode: standal
 fsBtn.classList.toggle('hidden', installed || !(document.fullscreenEnabled || document.webkitFullscreenEnabled));   // iPhone Safari has no element fullscreen
 fsBtn.addEventListener('pointerdown', e => e.stopPropagation());   // don't jump via the stage handler
 fsBtn.addEventListener('click', async () => {
-  fsBtn.blur();   // so Space doesn't re-trigger it
+  fsBtn.blur();   // so keys don't re-trigger it
   try {
     if (fsEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else {
@@ -288,11 +288,11 @@ function start() {
   newRun(); state = 'play'; resume();
   Sound.startMusic();
   Net.startRun();
-  $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('wish').classList.add('hidden');
+  $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('lifeLost').classList.add('hidden');
 }
-function nextWish() {
-  $('wish').classList.add('hidden');
-  S.spd = BASE_SPD; S.wishScore = 0;
+function nextLife() {
+  $('lifeLost').classList.add('hidden');
+  S.spd = BASE_SPD; S.lifeScore = 0;
   resetWorld(); state = 'play'; resume();
 }
 
@@ -316,15 +316,15 @@ function hurt(reason) {
 }
 function afterDeath() {
   if (S.lives <= 0) { gameOver(); return; }
-  state = 'wish'; S.wishT = 0.5;
-  $('wishReason').textContent = S.flashMsg;
-  $('wishLeft').textContent = S.lives;
-  $('wishHearts').innerHTML = Array.from({ length: LIVES }, (_, i) => `<span class="${i < S.lives ? '' : 'gone'}">♥</span>`).join(' ');
-  $('wish').classList.remove('hidden');
+  state = 'life'; S.lifeT = 0.5;
+  $('lifeReason').textContent = S.flashMsg;
+  $('livesLeft').textContent = S.lives;
+  $('livesHearts').innerHTML = Array.from({ length: LIVES }, (_, i) => `<span class="${i < S.lives ? '' : 'gone'}">♥</span>`).join(' ');
+  $('lifeLost').classList.remove('hidden');
 }
 
 function gameOver() {
-  state = 'over'; S.wishT = 0.6;
+  state = 'over'; S.lifeT = 0.6;
   const sc = Math.floor(S.score);
   Net.endRun(sc, S.gifts, S.t);   // analytics + leaderboard run check
   const nb = sc > best;
@@ -391,7 +391,7 @@ function update(dt) {
   p.trail.unshift({ y: p.y, d: dashing });
   if (p.trail.length > 14) p.trail.pop();
 
-  // brussels sprouts: dash smashes them, touching them otherwise costs a wish
+  // brussels sprouts: dash smashes them, touching them otherwise costs a life
   for (const c of S.obs) {
     const sz = 16 * c.s;
     if (PX + PW - 3 > c.x + 2 && PX + 3 < c.x + sz - 2 && p.y + PH > c.y + 3 && p.y < c.y + sz - 2) {
@@ -578,7 +578,7 @@ function loop(now) {
     S.dieT -= dt; S.shake = Math.max(0, S.shake - dt * 15); S.flashT = Math.max(0, S.flashT - dt);
     updParts(dt, 0);
     if (S.dieT <= 0) afterDeath();
-  } else if (S) S.wishT -= dt;
+  } else if (S) S.lifeT -= dt;
   if (S) Sound.setIntensity(S.spd / BASE_SPD);
   draw(dt); hud();
   requestAnimationFrame(loop);

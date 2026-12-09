@@ -10,8 +10,8 @@ Open `index.html` in any modern browser. No build step or install needed.
 
 | Action | Keyboard | Touch |
 |---|---|---|
-| Jump (press again in the air to double jump, hold to jump higher) | `Z`, `Space`, `↑`, `W` | **Right half** of the screen (hold for a higher jump) |
-| Dash (smashes sprouts) | `X`, `Shift`, `→`, `D` | **Left half** of the screen |
+| Jump (press again in the air to double jump, hold to jump higher) | `Z` | **Right half** of the screen (hold for a higher jump) |
+| Dash (smashes sprouts) | `X` | **Left half** of the screen |
 | Toggle music | `M` | **♪** button (top of the game) |
 | Toggle sound effects | `N` | **SFX** button (top of the game) |
 | Change music track | `B` | **♫** button (top of the game) |
@@ -33,9 +33,9 @@ Music, track choice and sound effect settings are remembered in the browser (`lo
 ## Rules
 
 - **Presents** give +100 points and make the unicorn faster.
-- **Giant brussels sprouts**: dash through them to smash them (+100). Touching one without dashing costs a wish.
-- **Falling** off a platform or **crashing** into the side of one also costs a wish.
-- **3 wishes** per game. After each lost wish, press Jump to make your next wish: the run restarts, your score carries over and speed resets.
+- **Giant brussels sprouts**: dash through them to smash them (+100). Touching one without dashing costs a life.
+- **Falling** off a platform or **crashing** into the side of one also costs a life.
+- **3 lives** per game. After each lost life, press Jump for your next life: the run restarts, your score carries over and speed resets.
 - Some platforms have an **upper ledge**: land on it or run in the lane underneath.
 - Sprouts are spaced so you can always dash again, jump over or change lanes before you reach the next one.
 - Best score is saved in the browser (`localStorage`).
@@ -48,14 +48,14 @@ Music, track choice and sound effect settings are remembered in the browser (`lo
 
 - All audio is synthesized at runtime with the Web Audio API. The repo contains no audio files.
 - The music is original 16-bit-style arrangements of five public-domain carols, so it is royalty free: Carol of the Bells (Leontovych's 1914 "Shchedryk" melody, instrumental only; the default), Jingle Bells, Deck the Halls, God Rest Ye Merry Gentlemen and We Wish You a Merry Christmas. Tempo rises as the unicorn speeds up. Press `B` or the **♫** button to cycle tracks.
-- All sound effects (jump, double jump, dash, sprout smash with a comic "oh nooo" groan, present pickup, lost wish, game over) are original to this project.
+- All sound effects (jump, double jump, dash, sprout smash with a comic "oh nooo" groan, present pickup, lost life, game over) are original to this project.
 - Audio starts after the first key press or tap (browser autoplay rules).
 - Press `M` to mute/unmute music, `B` to change track and `N` to mute/unmute sound effects.
 - On iOS, the hardware silent switch mutes game audio.
 
 ## Files
 
-- `index.html` – page, HUD, overlays (title, wish, game over, pause, rotate prompt), touch zones, fullscreen button
+- `index.html` – page, HUD, overlays (title, life lost, game over, pause, rotate prompt), touch zones, fullscreen button
 - `manifest.json` – web app manifest (Add to Home Screen)
 - `icons/` – home-screen icons
 - `audio.js` – synthesized music (selectable carols) and sound effects, audio unlock, mute toggles, track select

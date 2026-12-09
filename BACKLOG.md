@@ -33,7 +33,7 @@ Work items for Uno Unicorn Attack. Each item has a goal, scope and acceptance cr
 
 **Scope**
 - Looping background music (Christmas theme, chiptune style), with licensing confirmed
-- Sound effects: jump, double jump, dash, sprout smash, present pickup, lose a wish, game over
+- Sound effects: jump, double jump, dash, sprout smash, present pickup, lose a life, game over
 - Mute toggle for music and SFX, remembered between visits
 - Audio starts only after the first user input (browser autoplay rules)
 - Music tempo or intensity could rise with speed (stretch goal)
@@ -87,7 +87,7 @@ Work items for Uno Unicorn Attack. Each item has a goal, scope and acceptance cr
 
 ## Smaller ideas
 
-- Switch the lose-a-wish explosion from the old teal/grey to white and blue
+- Switch the lose-a-life explosion from the old teal/grey to white and blue
 - Santa hat or scarf as an unlockable skin
 - Reindeer / sleigh flying in the background
 - Combo points for collecting presents in a row

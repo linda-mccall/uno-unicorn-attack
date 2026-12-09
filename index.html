@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Christmas Unicorn Attack">
 <meta property="og:title" content="Christmas Unicorn Attack">
-<meta property="og:description" content="An 8-bit Christmas endless runner: grab presents, smash giant sprouts, make your wishes count.">
+<meta property="og:description" content="An 8-bit Christmas endless runner: grab presents, smash giant sprouts, make your lives count.">
 <meta property="og:url" content="https://christmas-unicorn-attack.web.app/">
 <meta property="og:image" content="https://christmas-unicorn-attack.web.app/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="Christmas Unicorn Attack title screen: pixel-art unicorn on snowy ice platforms">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Christmas Unicorn Attack">
-<meta name="twitter:description" content="An 8-bit Christmas endless runner: grab presents, smash giant sprouts, make your wishes count.">
+<meta name="twitter:description" content="An 8-bit Christmas endless runner: grab presents, smash giant sprouts, make your lives count.">
 <meta name="twitter:image" content="https://christmas-unicorn-attack.web.app/og-image.png">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -38,7 +38,7 @@
   #hud .r { text-align: right; line-height: 1.8; }
   #hud .l { line-height: 1.8; }
   #lives span { color: #e8343c; }
-  #lives span.gone, #wishHearts span.gone { color: #333; }
+  #lives span.gone, #livesHearts span.gone { color: #333; }
   .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4%; background: rgba(8,10,30,.72); font-size: clamp(8px, 1.4vw, 14px); line-height: 1.9; text-shadow: 3px 3px 0 #000; }
   .overlay h1 { font-size: clamp(14px, 3.4vw, 34px); color: #3a8dff; line-height: 1.4; }
   .overlay h1 em { color: #e8343c; font-style: normal; }
@@ -104,16 +104,16 @@
     <div id="title" class="overlay" data-id="title-screen">
       <div class="cols"><div class="col">
       <h1>CHRISTMAS<br><em>UNICORN</em> ATTACK</h1>
-      <div>Grab presents to go faster.<br>DASH to smash giant sprouts - touch one and lose a wish!</div>
-      <div class="small"><span class="kbd-only">JUMP: Z / SPACE / ↑ &nbsp; (press twice for double jump)<br>DASH: X / SHIFT / →<br>MUSIC: M &nbsp; TRACK: B &nbsp; SFX: N</span><span class="touch-only">LEFT THUMB: DASH &nbsp; RIGHT THUMB: JUMP<br>(tap twice to double jump, hold to jump higher)</span></div>
+      <div>Grab presents to go faster.<br>DASH to smash giant sprouts - touch one and lose a life!</div>
+      <div class="small"><span class="kbd-only">JUMP: Z &nbsp; (press twice for double jump)<br>DASH: X<br>MUSIC: M &nbsp; TRACK: B &nbsp; SFX: N</span><span class="touch-only">LEFT THUMB: DASH &nbsp; RIGHT THUMB: JUMP<br>(tap twice to double jump, hold to jump higher)</span></div>
       <div class="blink"><span class="kbd-only">PRESS JUMP TO START</span><span class="touch-only">TAP TO START</span></div>
       </div><div id="boardTitle" class="board" data-id="title-leaderboard"></div></div>
     </div>
-    <div id="wish" class="overlay hidden" data-id="wish-screen">
-      <h1><em id="wishReason">OUCH!</em></h1>
-      <div style="font-size:3em;color:#ffd84a" id="wishLeft">2</div>
-      <div>WISHES LEFT <span id="wishHearts" style="color:#e8343c"></span></div>
-      <div class="blink"><span class="kbd-only">PRESS JUMP TO MAKE YOUR NEXT WISH!</span><span class="touch-only">TAP TO MAKE YOUR NEXT WISH!</span></div>
+    <div id="lifeLost" class="overlay hidden" data-id="life-lost-screen">
+      <h1><em id="lifeReason">OUCH!</em></h1>
+      <div style="font-size:3em;color:#ffd84a" id="livesLeft">2</div>
+      <div>LIVES LEFT <span id="livesHearts" style="color:#e8343c"></span></div>
+      <div class="blink"><span class="kbd-only">PRESS JUMP FOR YOUR NEXT LIFE!</span><span class="touch-only">TAP FOR YOUR NEXT LIFE!</span></div>
     </div>
     <div id="over" class="overlay hidden" data-id="game-over-screen">
       <div class="cols"><div class="col">
