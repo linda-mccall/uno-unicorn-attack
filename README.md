@@ -14,10 +14,11 @@ Open `index.html` in any modern browser. No build step or install needed.
 | Dash (smashes sprouts) | `X`, `Shift`, `→`, `D` | **Left half** of the screen |
 | Toggle music | `M` | **♪** button (top of the game) |
 | Toggle sound effects | `N` | **SFX** button (top of the game) |
+| Change music track | `B` | **♫** button (top of the game) |
 
 With a mouse, clicking the game also jumps.
 
-Music and sound effect settings are remembered in the browser (`localStorage`).
+Music, track choice and sound effect settings are remembered in the browser (`localStorage`).
 
 ## Mobile
 
@@ -46,10 +47,10 @@ Music and sound effect settings are remembered in the browser (`localStorage`).
 ## Audio & licensing
 
 - All audio is synthesized at runtime with the Web Audio API. The repo contains no audio files.
-- The music is an original chiptune arrangement of "We Wish You a Merry Christmas", a traditional English carol in the public domain, so it is royalty free. Its tempo rises as the unicorn speeds up.
-- All sound effects (jump, double jump, dash, sprout smash, present pickup, lost wish, game over) are original to this project.
+- The music is original 16-bit-style arrangements of five public-domain carols, so it is royalty free: Carol of the Bells (Leontovych's 1914 "Shchedryk" melody, instrumental only; the default), Jingle Bells, Deck the Halls, God Rest Ye Merry Gentlemen and We Wish You a Merry Christmas. Tempo rises as the unicorn speeds up. Press `B` or the **♫** button to cycle tracks.
+- All sound effects (jump, double jump, dash, sprout smash with a comic "oh nooo" groan, present pickup, lost wish, game over) are original to this project.
 - Audio starts after the first key press or tap (browser autoplay rules).
-- Press `M` to mute/unmute music and `N` to mute/unmute sound effects.
+- Press `M` to mute/unmute music, `B` to change track and `N` to mute/unmute sound effects.
 - On iOS, the hardware silent switch mutes game audio.
 
 ## Files
@@ -57,7 +58,7 @@ Music and sound effect settings are remembered in the browser (`localStorage`).
 - `index.html` – page, HUD, overlays (title, wish, game over, pause, rotate prompt), touch zones, fullscreen button
 - `manifest.json` – web app manifest (Add to Home Screen)
 - `icons/` – home-screen icons
-- `audio.js` – synthesized music and sound effects, audio unlock, mute toggles
+- `audio.js` – synthesized music (selectable carols) and sound effects, audio unlock, mute toggles, track select
 - `net.js` – API client: run tracking, score submit and top scores (no-op when opened as `file://` or offline)
 - `board.js` – leaderboard UI: title + Game Over boards, name entry, auto-save of personal highs
 - `game.js` – game loop, physics, level generation, pixel-art sprites, rendering

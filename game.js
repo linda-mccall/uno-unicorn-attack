@@ -208,16 +208,17 @@ function press(action) {
   }
 }
 const KEYMAP = { Space: 'jump', KeyZ: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', ArrowRight: 'dash', KeyD: 'dash' };
+const AUDIO_KEYS = { KeyM: 'toggleMusic', KeyN: 'toggleSfx', KeyB: 'nextTrack' };
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement) return;   // typing a name
-  if (e.code === 'KeyM' || e.code === 'KeyN') { if (!e.repeat) (e.code === 'KeyM' ? Sound.toggleMusic : Sound.toggleSfx)(); return; }
+  if (AUDIO_KEYS[e.code]) { if (!e.repeat) Sound[AUDIO_KEYS[e.code]](); return; }
   const a = KEYMAP[e.code]; if (!a) return;
   e.preventDefault();
   if (!keys[a]) press(a);
   keys[a] = true;
 });
 addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) keys[a] = false; });
-for (const [id, fn] of [['btnMusic', 'toggleMusic'], ['btnSfx', 'toggleSfx']])
+for (const [id, fn] of [['btnMusic', 'toggleMusic'], ['btnSfx', 'toggleSfx'], ['btnTrack', 'nextTrack']])
   $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound[fn](); });
 const enableTouchUI = () => document.body.classList.add('touch');
 if (matchMedia('(any-pointer: coarse)').matches) enableTouchUI();
